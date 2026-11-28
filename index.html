@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <!-- 1) Estilos del módulo (todo bajo .ngeq / --ngeq-*) -->
-  <link rel="stylesheet" href="neuroguia-equilibrio.css?v=27">
+  <link rel="stylesheet" href="neuroguia-equilibrio.css?v=30">
 
   <!-- Estilos de la "app anfitriona" de ejemplo (no forman parte del módulo) -->
   <style>
@@ -20,6 +20,8 @@
     .host-bar button { background: #1e293b; color: #fff; border: 1px solid #334155; border-radius: 8px; padding: 6px 10px; cursor: pointer; }
     .host-landing { max-width: 560px; margin: 40px auto; padding: 24px; background: #fff; border-radius: 16px; text-align: center; }
     #equilibrio-root { min-height: calc(100vh - 44px); }
+    /* En celular la barra de demo solo quita espacio: la pantalla de salida ya tiene su botón */
+    @media (max-width: 600px) { .host-bar { display: none; } .host-landing { margin: 24px 16px; } #equilibrio-root { min-height: 100vh; } }
   </style>
 </head>
 <body>
@@ -40,7 +42,7 @@
   <div id="equilibrio-root"></div>
 
   <!-- 3) Lógica del módulo (expone window.NeuroGuia.Equilibrio) -->
-  <script src="neuroguia-equilibrio.js?v=29"></script>
+  <script src="neuroguia-equilibrio.js?v=30"></script>
   <script>
     // Ejemplo de integración con la app principal
     (function () {

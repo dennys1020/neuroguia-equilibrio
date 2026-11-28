@@ -877,18 +877,8 @@
       }).join('');
     }
     if (s.tool === 'tinetti' && s.tab === 'calculo') {
-      var pauta = esc(this.o.assetsPath + t.pdf.file);
       body = '<div class="ngeq-card__section"><p>Consulta cada criterio en la pauta: equilibrio hasta 16 puntos y marcha hasta 12, para un total de 28. Registra los ítems según la versión utilizada.</p>' +
-        '<details class="ngeq-pdf"><summary>Ver pauta aquí · 2 páginas</summary>' +
-        '<p class="ngeq-footnote">Vista de consulta. Para registrar resultados, abre o descarga el PDF.</p>' +
-        '<div class="ngeq-pdf__controls" role="group" aria-label="Páginas de la pauta">' +
-        '<button type="button" class="ngeq-btn ngeq-btn--soft" data-ngeq-action="pdf-page" data-direction="-1" disabled aria-label="Página anterior">Anterior</button>' +
-        '<span data-ngeq-pdf-count role="status">Página 1 de 2</span>' +
-        '<button type="button" class="ngeq-btn ngeq-btn--soft" data-ngeq-action="pdf-page" data-direction="1" aria-label="Página siguiente">Siguiente</button></div>' +
-        '<a data-ngeq-pdf-image-link href="' + esc(this.o.assetsPath + 'pauta-tinetti-vista-1.jpg') + '" target="_blank" rel="noopener noreferrer" aria-label="Ampliar página de la pauta (pestaña nueva)">' +
-        '<img class="ngeq-pdf__page" data-ngeq-pdf-page="1" src="' + esc(this.o.assetsPath + 'pauta-tinetti-vista-1.jpg') + '" alt="Pauta Tinetti, página 1: criterios de equilibrio" loading="lazy"></a>' +
-        '<p class="ngeq-footnote">Toca la página para ampliarla.</p></details>' +
-        '<a class="ngeq-card__link" href="' + pauta + '" target="_blank" rel="noopener noreferrer">Abrir PDF original ↗<span class="ngeq-sr"> (pestaña nueva)</span></a></div>' + body;
+        '<button type="button" class="ngeq-btn ngeq-btn--soft" data-ngeq-action="pdf-open" aria-haspopup="dialog">Ver pauta en pantalla' + this.icon('arrow-right') + '</button></div>' + body;
     }
     if (s.tab === 'proposito') {
       body += '<div class="ngeq-card__section"><p class="ngeq-card__label">Para quién</p><p>' + esc(t.content.poblacion) + '</p></div>';
@@ -968,6 +958,7 @@
 
   P.render = function () {
     var v = this.state.view, html;
+    var tira = this.shell.querySelector('.ngeq-tabs'), x = tira ? tira.scrollLeft : 0;
     if (v === 'about') html = this.viewAbout();
     else if (v === 'videos') html = this.viewVideos();
     else if (v === 'biblio') html = this.viewBiblio();
@@ -975,6 +966,100 @@
     else if (v === 'glosario') html = this.viewGlosario();
     else html = this.viewHome();
     this.shell.innerHTML = this.header() + html;
+    // Celular: las pestañas son una tira deslizable; deja visible la activa
+    tira = this.shell.querySelector('.ngeq-tabs');
+    if (tira) {
+      tira.scrollLeft = x;
+      var sel = tira.querySelector('[aria-selected="true"]');
+      var a = tira.getBoundingClientRect(), b = sel.getBoundingClientRect();
+      if (b.left < a.left + 40 || b.right > a.right - 40) tira.scrollLeft += b.left + b.width / 2 - (a.left + a.width / 2);
+    }
+  };
+
+  /** Si la tarjeta quedó por encima de la vista, baja/sube hasta su inicio (bajo lo fijo). */
+  P.revealPanel = function () {
+    var panel = this.root.querySelector('#ngeq-panel');
+    if (!panel) return;
+    var fijo = this.root.querySelector('.ngeq-header').offsetHeight;
+    var tira = this.root.querySelector('.ngeq-tabs');
+    if (getComputedStyle(tira).position === 'sticky') fijo += tira.offsetHeight;
+    var y = panel.getBoundingClientRect().top - fijo - 8;
+    if (y < 0) global.scrollBy(0, y);
+  };
+
+  /* ---------------- Visor de la pauta (pantalla completa) ---------------- */
+
+  var PDF_PAGES = 2, PDF_ZOOM_MIN = 1, PDF_ZOOM_MAX = 3;
+
+  /**
+   * Abre la pauta en un <dialog>: páginas, acercar/alejar y desplazamiento con
+   * el dedo. El botón «atrás» del celular cierra el visor sin salir de la ficha.
+   */
+  P.openPdf = function () {
+    var self = this;
+    if (this.pdf) return;
+    var t = TOOLS.tinetti;
+    var dlg = document.createElement('dialog');
+    dlg.className = 'ngeq-viewer';
+    dlg.setAttribute('aria-label', 'Pauta de Tinetti');
+    dlg.innerHTML =
+      '<div class="ngeq-viewer__bar">' +
+        '<button type="button" class="ngeq-viewer__btn" data-ngeq-action="pdf-close">← Cerrar</button>' +
+        '<span class="ngeq-viewer__group">' +
+          '<button type="button" class="ngeq-viewer__btn" data-ngeq-action="pdf-zoom" data-direction="-1" aria-label="Alejar">−</button>' +
+          '<button type="button" class="ngeq-viewer__btn" data-ngeq-action="pdf-zoom" data-direction="1" aria-label="Acercar">+</button>' +
+        '</span>' +
+        '<a class="ngeq-viewer__btn" href="' + esc(this.o.assetsPath + t.pdf.file) + '" target="_blank" rel="noopener noreferrer">PDF ↗<span class="ngeq-sr"> (se abre en una pestaña nueva)</span></a>' +
+      '</div>' +
+      '<div class="ngeq-viewer__scroll" tabindex="0" aria-label="Página de la pauta"><img class="ngeq-viewer__page" alt=""></div>' +
+      '<div class="ngeq-viewer__bar">' +
+        '<button type="button" class="ngeq-viewer__btn" data-ngeq-action="pdf-page" data-direction="-1">Anterior</button>' +
+        '<span data-ngeq-pdf-count role="status"></span>' +
+        '<button type="button" class="ngeq-viewer__btn" data-ngeq-action="pdf-page" data-direction="1">Siguiente</button>' +
+      '</div>';
+    this.root.appendChild(dlg);
+    this.pdf = dlg;
+    this.setPdfPage(1);
+    // En pantallas angostas empieza acercada: a ancho completo la letra no se lee
+    this.setPdfZoom(global.innerWidth < 600 ? 2 : 1);
+
+    var html = document.documentElement, antes = html.style.overflow, enHistorial = this.o.syncHash;
+    function alVolver() { enHistorial = false; dlg.close(); }
+    if (enHistorial) {
+      global.history.pushState(null, '', global.location.href);
+      global.addEventListener('popstate', alVolver);
+    }
+    dlg.addEventListener('close', function () {
+      global.removeEventListener('popstate', alVolver);
+      html.style.overflow = antes;
+      dlg.remove();
+      self.pdf = null;
+      if (enHistorial) global.history.back(); // quita la entrada que agregó el visor
+      var b = self.root.querySelector('[data-ngeq-action="pdf-open"]');
+      if (b) b.focus({ preventScroll: true });
+    });
+    html.style.overflow = 'hidden';
+    dlg.showModal();
+  };
+
+  P.setPdfPage = function (n) {
+    n = Math.max(1, Math.min(PDF_PAGES, n));
+    this.pdfPage = n;
+    var img = this.pdf.querySelector('.ngeq-viewer__page');
+    img.src = this.o.assetsPath + 'pauta-tinetti-vista-' + n + '.jpg';
+    img.alt = 'Pauta Tinetti, página ' + n + ': criterios de ' + (n === 1 ? 'equilibrio' : 'marcha y registro total');
+    this.pdf.querySelector('[data-ngeq-pdf-count]').textContent = 'Página ' + n + ' de ' + PDF_PAGES;
+    this.pdf.querySelector('[data-ngeq-action="pdf-page"][data-direction="-1"]').disabled = n === 1;
+    this.pdf.querySelector('[data-ngeq-action="pdf-page"][data-direction="1"]').disabled = n === PDF_PAGES;
+    this.pdf.querySelector('.ngeq-viewer__scroll').scrollTo(0, 0);
+  };
+
+  P.setPdfZoom = function (z) {
+    z = Math.max(PDF_ZOOM_MIN, Math.min(PDF_ZOOM_MAX, z));
+    this.pdfZoom = z;
+    this.pdf.querySelector('.ngeq-viewer__page').style.width = (z * 100) + '%';
+    this.pdf.querySelector('[data-ngeq-action="pdf-zoom"][data-direction="-1"]').disabled = z === PDF_ZOOM_MIN;
+    this.pdf.querySelector('[data-ngeq-action="pdf-zoom"][data-direction="1"]').disabled = z === PDF_ZOOM_MAX;
   };
 
   /* ---------------- Eventos ---------------- */
@@ -991,22 +1076,13 @@
         break;
       case 'tab':
         this.navigate(Object.assign({}, this.state, { tab: d.tab }), { replace: true, keepScroll: true, keepFocus: true });
-        var t = this.root.querySelector('#ngeq-tab-' + d.tab); if (t) t.focus();
+        var t = this.root.querySelector('#ngeq-tab-' + d.tab); if (t) t.focus({ preventScroll: true });
+        this.revealPanel();
         break;
-      case 'pdf-page': {
-        var viewer = el.closest('.ngeq-pdf');
-        if (!viewer) break;
-        var image = viewer.querySelector('[data-ngeq-pdf-page]');
-        var page = Math.max(1, Math.min(2, Number(image.dataset.ngeqPdfPage) + Number(d.direction)));
-        image.dataset.ngeqPdfPage = String(page);
-        image.src = this.o.assetsPath + 'pauta-tinetti-vista-' + page + '.jpg';
-        image.alt = 'Pauta Tinetti, página ' + page + ': criterios de ' + (page === 1 ? 'equilibrio' : 'marcha y registro total');
-        viewer.querySelector('[data-ngeq-pdf-image-link]').href = image.src;
-        viewer.querySelector('[data-ngeq-pdf-count]').textContent = 'Página ' + page + ' de 2';
-        viewer.querySelector('[data-direction="-1"]').disabled = page === 1;
-        viewer.querySelector('[data-direction="1"]').disabled = page === 2;
-        break;
-      }
+      case 'pdf-open': this.openPdf(); break;
+      case 'pdf-close': this.pdf.close(); break;
+      case 'pdf-page': this.setPdfPage(this.pdfPage + Number(d.direction)); break;
+      case 'pdf-zoom': this.setPdfZoom(this.pdfZoom + Number(d.direction) * 0.5); break;
       case 'play': {
         var box = el.closest('[data-ngeq-player]');
         if (box) box.innerHTML = this.playerFrame(d.id, d.title);
@@ -1070,6 +1146,7 @@
   };
 
   P.destroy = function () {
+    if (this.pdf) this.pdf.close();
     this.root.removeEventListener('click', this._onClick);
     this.root.removeEventListener('keydown', this._onKey);
     this.root.removeEventListener('input', this._onInput);
