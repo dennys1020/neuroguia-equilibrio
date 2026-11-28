@@ -257,7 +257,6 @@
 .ngeq-tabs__tab:hover { border-color: #bfdbfe; }
 .ngeq-tabs__tab[aria-selected="true"] { background: var(--ngeq-c-primary); border-color: var(--ngeq-c-primary); color: #fff; }
 .ngeq-tabs__tab[aria-selected="true"] .ngeq-icon { color: #fff; }
-@media (max-width: 360px) { .ngeq-tabs__tab { font-size: 12px; } }
 
 /* Tarjeta de video (YouTube) */
 .ngeq-video {
@@ -521,11 +520,91 @@ button.ngeq-vlist__item { width: 100%; background: var(--ngeq-c-surface); }
 /* Lista con viñetas dentro de una tarjeta (p. ej., puntos de corte en Evidencia) */
 .ngeq-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding-left: 20px; list-style: disc; color: var(--ngeq-c-ink-2); }
 
-/* Consulta de la pauta de Tinetti, sin depender de un visor PDF externo. */
-.ngeq-pdf { border: 1px solid var(--ngeq-c-border); border-radius: 12px; padding: 12px; }
-.ngeq-pdf summary { cursor: pointer; color: var(--ngeq-c-primary); font-weight: 600; padding: 8px 0; }
-.ngeq-pdf__controls { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 12px 0; font-size: 12px; }
-.ngeq-pdf__controls .ngeq-btn { width: auto; flex: 1; padding: 10px 8px; min-height: 44px; }
-.ngeq-pdf__controls [role="status"] { white-space: nowrap; }
-.ngeq-pdf__controls button:disabled { opacity: .45; cursor: default; }
-.ngeq-pdf__page { display: block; width: 100%; height: auto; border: 1px solid var(--ngeq-c-border); }
+/* --------------------------------------------------------------------------
+   Visor de la pauta de Tinetti (pantalla completa)
+   -------------------------------------------------------------------------- */
+.ngeq-viewer {
+  width: 100%;
+  height: 100%;
+  max-width: 900px;
+  max-height: none;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  background: var(--ngeq-c-border);
+  color: var(--ngeq-c-ink);
+  font: inherit;
+}
+.ngeq-viewer[open] { display: flex; flex-direction: column; }
+.ngeq-viewer::backdrop { background: rgba(15, 23, 42, .6); }
+.ngeq-viewer__bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--ngeq-c-surface);
+}
+.ngeq-viewer__bar:last-child { padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+.ngeq-viewer__group { display: flex; gap: 8px; }
+.ngeq-viewer__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--ngeq-r-md);
+  background: var(--ngeq-c-primary-soft);
+  color: var(--ngeq-c-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+.ngeq-viewer__btn:disabled { opacity: .45; cursor: default; }
+.ngeq-viewer__scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.ngeq-viewer__page { display: block; max-width: none; height: auto; }
+
+/* --------------------------------------------------------------------------
+   Celular
+   -------------------------------------------------------------------------- */
+@media (max-width: 600px) {
+  .ngeq { --ngeq-gutter: 16px; --ngeq-header-h: 60px; }
+  .ngeq-header { padding-top: 0; }
+  .ngeq-title { font-size: 24px; }
+  .ngeq-card { padding: 16px; }
+  .ngeq-card__title { font-size: 20px; }
+
+  /* Pestañas: tira deslizable que se queda fija bajo la cabecera */
+  .ngeq-tabs {
+    position: sticky;
+    top: var(--ngeq-header-h);
+    z-index: 4;
+    display: flex;
+    width: auto;
+    margin: 0 calc(-1 * var(--ngeq-gutter));
+    padding: 8px var(--ngeq-gutter);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    background: var(--ngeq-c-bg);
+  }
+  .ngeq-tabs::-webkit-scrollbar { display: none; }
+  .ngeq-tabs__tab { flex: none; flex-direction: row; gap: 6px; height: 44px; padding: 0 14px; white-space: nowrap; }
+
+  /* Zonas táctiles de al menos 44 px */
+  .ngeq-header__back, .ngeq-brand { min-height: 44px; }
+  .ngeq-link { min-height: 44px; }
+  button.ngeq-chip { min-height: 44px; padding: 0 16px; }
+  .ngeq-vlist__item { min-height: 44px; }
+  .ngeq-player__caption { align-items: center; }
+  .ngeq-player__caption .ngeq-card__link { padding: 13px 0; }
+  .ngeq-list .ngeq-card__link { display: inline-block; padding: 10px 0; }
+
+  /* 16 px evita que iOS haga zoom al tocar el buscador */
+  .ngeq-search__input { font-size: 16px; }
+}
+/* Escritorio: la pestaña crece si su texto ocupa dos líneas */
+@media (min-width: 601px) {
+  .ngeq-tabs__tab { height: auto; min-height: 56px; padding: 8px 4px; }
+}
